@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>局域网快传</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;max-width:100%;overflow-x:hidden}
+/* WeChat 等内置浏览器地址栏显隐会改变可视高度：用 dvh 锁死外壳，底栏永远留在屏幕内 */
+@supports (height:100dvh){html,body{height:100dvh}}
+body{margin:0;background:#f1f4fa;color:#182640;font:15px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;overflow:hidden;width:100%;-webkit-text-size-adjust:100%}
+header{flex:none;display:flex;align-items:center;gap:12px;padding:16px 18px 10px;max-width:600px;width:100%;margin:0 auto}
+h1{font-size:18px;letter-spacing:-.3px;margin:0}
+header span{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:#536682;font-size:12px}
+header i{width:7px;height:7px;border-radius:50%;background:#a4b0c2}
+header i.on{background:#178a5c}
+.stream{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 0 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;width:100%}
+.inner{max-width:600px;width:100%;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.empty{margin:48px auto;text-align:center;color:#7c8ca4;font-size:13px;max-width:260px;line-height:1.7}
+.empty b{display:block;font-size:15px;color:#43536e;margin-bottom:4px}
+.row{display:flex;gap:8px;align-items:flex-end;min-width:0;max-width:100%}
+.row.phone{flex-direction:row-reverse}
+.row>div{max-width:82%;min-width:0}
+.bubble{max-width:100%;min-width:0;padding:10px 13px;border-radius:16px;border:1px solid #dce4f0;background:#fff;overflow-wrap:anywhere;white-space:pre-wrap}
+.row.phone .bubble{background:#3658de;border-color:#3658de;color:#fff;border-bottom-right-radius:4px}
+.row.pc .bubble{border-bottom-left-radius:4px}
+.bubble.file{display:flex;align-items:center;gap:10px;width:max-content;min-width:200px;max-width:100%;padding:9px 12px;white-space:normal}
+.file .name{white-space:normal;word-break:break-all}
+.bubble.media{padding:0;border-radius:16px;overflow:hidden;line-height:0;background:#e8edf6;max-width:100%}
+.row.phone .bubble.media{background:#3658de}
+.bubble.media.image{display:block;position:relative;cursor:zoom-in;max-width:100%;padding:0}
+.bubble.media.image img{display:block;max-width:100%;max-height:min(360px,50dvh);width:auto;height:auto;object-fit:contain}
+.bubble.media.video video{display:block;max-width:100%;max-height:min(360px,50dvh);background:#000}
+.bubble.media.audio{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#fff;line-height:1.4;min-width:220px;max-width:100%}
+.row.phone .bubble.media.audio{background:#3658de}
+.audio-head{display:flex;align-items:center;gap:8px;min-width:0}
+.audio-head .name{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:normal;word-break:break-all}
+.bubble.media.audio audio{width:100%;height:30px}
+.media-name{display:flex;align-items:center;gap:6px;padding:7px 10px;font-size:12px;line-height:1.4;color:#63748e;background:#fff}
+.row.phone .media-name{color:rgba(255,255,255,.82);background:#3658de}
+.media-name span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-name b{flex:none;font-weight:600;color:#3658de;text-decoration:none}
+.row.phone .media-name b{color:#fff}
+.viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:rgba(8,10,14,.92);color:#fff}
+.viewer[hidden]{display:none}
+.viewer-bar{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:13px}
+.viewer-bar .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewer-bar button{flex:none;height:32px;padding:0 12px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:600 13px system-ui}
+.viewer-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px 24px}
+.viewer-stage img{max-width:100%;max-height:100%;object-fit:contain}
+.meta{font-size:11px;color:#8594aa;margin-top:4px;text-align:right}
+.row.phone .meta{text-align:left}
+.row.pc .meta{text-align:left}
+.file{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:inherit}
+.file svg{width:22px;height:22px;flex:none;opacity:.75}
+.file .info{min-width:0;flex:1}
+.file .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.file .sub{font-size:12px;color:#63748e;font-weight:400}
+.row.phone .file .sub{color:rgba(255,255,255,.78)}
+.file .act{flex:none;font-size:12px;font-weight:600;color:#3658de}
+.row.phone .file .act{color:#fff}
+.composer-wrap{flex:none;flex-shrink:0;background:#fff;border-top:1px solid #dce4f0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));width:100%}
+.composer{max-width:600px;width:100%;margin:0 auto;padding:0 14px;display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;min-width:0;resize:none;border:1px solid #c7d1e2;border-radius:14px;padding:10px 12px;font:15px/1.45 inherit;color:inherit;background:#f7f9fd;outline:none;max-height:120px}
+.composer textarea:focus{border-color:#3658de;background:#fff}
+.icon-btn{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid #dce4f0;border-radius:12px;background:#f7f9fd;color:#43536e;cursor:pointer}
+.icon-btn:disabled,.icon-btn.off{opacity:.45}
+/* 不用 display:none / hidden：部分 WebView 拒绝向隐藏的 input 触发程序化 click，视觉隐藏最稳 */
+.pick-file{position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.icon-btn svg,.send svg{width:19px;height:19px}
+.send{flex:none;height:40px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border:none;border-radius:12px;background:#3658de;color:#fff;font:600 14px system-ui;cursor:pointer}
+.send:disabled{opacity:.45}
+.upload{max-width:600px;margin:0 auto;padding:0 14px 8px;font-size:12px;color:#536682}
+.upload[hidden]{display:none}
+progress{display:block;width:100%;height:5px;margin-top:6px;accent-color:#3658de}
+</style>
+<header>
+  <h1>局域网快传</h1>
+  <span><i id="dot"></i><b id="state" style="font-weight:400">连接中</b></span>
+</header>
+<main class="stream" id="stream">
+  <div class="inner">
+    <p class="empty" id="empty"><b>和电脑对话</b>在下方输入文字发送，或点图片、回形针发图片/视频/文件；电脑发来的文字和文件也会出现在这里。</p>
+  </div>
+</main>
+<div class="composer-wrap">
+  <div class="upload" id="upload" hidden><span id="msg" role="status"></span><progress id="bar" max="100" value="0"></progress></div>
+  <div class="composer">
+    <button class="icon-btn" id="attach" aria-label="发送图片或视频" title="发送图片或视频" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+    </button>
+    <button class="icon-btn" id="attachFile" aria-label="发送文件" title="发送文件" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6l-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/></svg>
+    </button>
+    <!-- 双入口：相册入口带 accept 才会弹出照片/拍摄（Android 微信对无 accept 的 input 直接给文档选择器）；
+         都不带 multiple，规避安卓微信选相册后不触发 change 的老问题 -->
+    <input type="file" accept="image/*,video/*" class="pick-file" id="pickMedia" aria-label="选择图片或视频">
+    <input type="file" class="pick-file" id="pickFile" aria-label="选择文件">
+    <textarea id="draft" rows="1" maxlength="4000" placeholder="输入文字发给电脑…"></textarea>
+    <button class="send" id="send" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12H6M3.1 5.43a1 1 0 0 1 1.28-1.35l17 7a1 1 0 0 1 0 1.84l-17 7a1 1 0 0 1-1.28-1.35l2.5-5.28a3 3 0 0 0 0-2.58z"/></svg>
+      发送
+    </button>
+  </div>
+</div>
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-bar">
+    <span class="name" id="viewerName"></span>
+    <button id="viewerClose">关闭</button>
+  </div>
+  <div class="viewer-stage"><img id="viewerImg" alt="" /></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id)
+const stream = $('stream'), inner = stream.querySelector('.inner')
+const draft = $('draft'), sendBtn = $('send'), attachBtn = $('attach'), attachFileBtn = $('attachFile')
+const pickMedia = $('pickMedia'), pickFile = $('pickFile')
+const uploadBox = $('upload'), bar = $('bar'), msg = $('msg')
+let online = false, busy = false, signature = ''
+const MAX_TEXT = 4000
+const ICON_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8"/></svg>'
+
+function fmtSize(n) {
+  if (n < 1024) return n + ' B'
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB'
+  return (n / 1048576).toFixed(1) + ' MB'
+}
+function fmtTime(ms) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0')
+  return p(d.getHours()) + ':' + p(d.getMinutes())
+}
+function nearBottom() { return stream.scrollHeight - stream.scrollTop - stream.clientHeight < 90 }
+function scrollBottom() { stream.scrollTop = stream.scrollHeight }
+function syncControls() {
+  sendBtn.disabled = busy || !online || !draft.value.trim()
+  for (const b of [attachBtn, attachFileBtn]) {
+    b.disabled = busy || !online
+    b.classList.toggle('off', busy || !online)
+  }
+}
+function autoGrow() {
+  draft.style.height = 'auto'
+  draft.style.height = Math.min(draft.scrollHeight, 120) + 'px'
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag)
+  if (cls) node.className = cls
+  if (text != null) node.textContent = text
+  return node
+}
+
+function render(messages) {
+  const stick = nearBottom()
+  const keep = stream.scrollTop
+  inner.replaceChildren()
+  if (!messages.length) {
+    const empty = el('p', 'empty')
+    empty.innerHTML = '<b>和电脑对话</b>在下方输入文字发送，或点图片、回形针发图片/视频/文件；电脑发来的文字和文件也会出现在这里。'
+    inner.append(empty)
+  }
+  for (const m of messages) {
+    const row = el('div', 'row ' + (m.from === 'phone' ? 'phone' : 'pc'))
+    const wrap = el('div')
+    if (m.kind === 'text') {
+      const bubble = el('div', 'bubble')
+      bubble.textContent = m.text
+      wrap.append(bubble)
+    } else {
+      const src = 'file/' + encodeURIComponent(m.id) + '?inline=1'
+      if (m.preview === 'image') {
+        const btn = el('button', 'bubble media image')
+        btn.type = 'button'
+        const img = el('img')
+        img.src = src; img.alt = m.name; img.loading = 'lazy'
+        btn.append(img)
+        btn.onclick = () => openViewer(m.name, src)
+        wrap.append(btn)
+      } else if (m.preview === 'video') {
+        const bubble = el('div', 'bubble media video')
+        const v = el('video')
+        v.src = src; v.controls = true; v.preload = 'metadata'; v.playsInline = true
+        bubble.append(v)
+        wrap.append(bubble)
+      } else if (m.preview === 'audio') {
+        const bubble = el('div', 'bubble media audio')
+        const head = el('div', 'audio-head')
+        head.append(el('div', 'name', m.name))
+        const a = el('audio')
+        a.src = src; a.controls = true; a.preload = 'metadata'
+        bubble.append(head, a)
+        wrap.append(bubble)
+      } else if (m.from === 'phone') {
+        const bubble = el('div', 'bubble file')
+        bubble.innerHTML = ICON_FILE
+        const info = el('div', 'info')
+        info.append(el('div', 'name', m.name), el('div', 'sub', fmtSize(m.size) + ' · 已发送'))
+        bubble.append(info)
+        wrap.append(bubble)
+      } else {
+        const a = el('a', 'bubble file')
+        a.href = 'file/' + encodeURIComponent(m.id)
+        a.download = m.name
+        a.innerHTML = ICON_FILE
+        const info = el('div', 'info')
+        info.append(el('div', 'name', m.name), el('div', 'sub', fmtSize(m.size)))
+        const act = el('span', 'act', '下载')
+        a.append(info, act)
+        wrap.append(a)
+      }
+      if (m.from === 'pc' && (m.preview === 'image' || m.preview === 'video' || m.preview === 'audio')) {
+        const act = el('div', 'media-name')
+        act.append(el('span', '', m.name))
+        const dl = el('a', '')
+        dl.href = 'file/' + encodeURIComponent(m.id); dl.download = m.name
+        dl.innerHTML = '<b>下载</b>'
+        act.append(dl)
+        wrap.append(act)
+      }
+    }
+    const metaText = m.kind === 'file' && m.preview ? fmtSize(m.size) + ' · ' + (m.from === 'phone' ? '我' : '电脑') + ' · ' + fmtTime(m.time) : (m.from === 'phone' ? '我 · ' : '电脑 · ') + fmtTime(m.time)
+    wrap.append(el('div', 'meta', metaText))
+    row.append(wrap)
+    inner.append(row)
+  }
+  if (stick) scrollBottom()
+  else stream.scrollTop = keep
+}
+
+function openViewer(name, src) {
+  $('viewerName').textContent = name
+  $('viewerImg').src = src
+  $('viewer').hidden = false
+}
+$('viewerClose').onclick = () => { $('viewer').hidden = true; $('viewerImg').src = '' }
+$('viewer').onclick = (e) => { if (e.target === $('viewer') || e.target.className === 'viewer-stage') $('viewerClose').onclick() }
+
+async function refresh() {
+  try {
+    const r = await fetch('messages', { signal: AbortSignal.timeout?.(6000) })
+    if (!r.ok) throw Error()
+    const messages = await r.json()
+    online = true
+    const sig = messages.map((m) => m.id).join(',')
+    if (sig !== signature) {
+      signature = sig
+      render(messages)
+    }
+  } catch {
+    online = false
+    signature = ''
+    inner.replaceChildren()
+    const empty = el('p', 'empty')
+    empty.innerHTML = '<b>连接已断开</b>请检查网络或重新扫码。'
+    inner.append(empty)
+  }
+  $('dot').className = online ? 'on' : ''
+  $('state').textContent = online ? '已连接电脑' : '连接已断开'
+  syncControls()
+  setTimeout(refresh, 2000)
+}
+
+async function sendText() {
+  const text = draft.value.trim()
+  if (!text || busy || !online) return
+  if (text.length > MAX_TEXT) {
+    uploadBox.hidden = false
+    msg.textContent = '单条文字最多 ' + MAX_TEXT + ' 字'
+    return
+  }
+  busy = true
+  syncControls()
+  try {
+    const r = await fetch('message', { method: 'POST', headers: { 'X-Toolbox': 'text' }, body: text })
+    if (!r.ok) throw Error((await r.text()) || '发送失败')
+    draft.value = ''
+    autoGrow()
+    uploadBox.hidden = true
+    signature = ''
+    await refreshNow()
+    scrollBottom()
+  } catch (e) {
+    uploadBox.hidden = false
+    msg.textContent = '发送失败：' + (e.message || '请重试')
+  } finally {
+    busy = false
+    syncControls()
+  }
+}
+
+async function refreshNow() {
+  try {
+    const r = await fetch('messages', { signal: AbortSignal.timeout?.(6000) })
+    if (!r.ok) throw Error()
+    const messages = await r.json()
+    const sig = messages.map((m) => m.id).join(',')
+    if (sig !== signature) {
+      signature = sig
+      render(messages)
+    }
+  } catch {}
+}
+
+function upload(file) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', 'upload?name=' + encodeURIComponent(file.name))
+    xhr.setRequestHeader('X-Toolbox', 'file')
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.value = (e.loaded * 100) / e.total }
+    xhr.onload = () => (xhr.status === 201 ? resolve() : reject())
+    xhr.onerror = xhr.onabort = reject
+    xhr.send(file)
+  })
+}
+
+async function onPicked(e) {
+  const files = Array.from(e.target.files), failed = []
+  if (!files.length) return
+  busy = true
+  syncControls()
+  uploadBox.hidden = false
+  for (const [i, f] of files.entries()) {
+    bar.value = 0
+    msg.textContent = '正在发送 ' + (i + 1) + ' / ' + files.length + ' · ' + f.name
+    try { await upload(f) } catch { failed.push(f.name) }
+  }
+  if (failed.length) {
+    uploadBox.hidden = false
+    msg.textContent = '有 ' + failed.length + ' 个文件发送失败：' + failed.join('、')
+  } else {
+    uploadBox.hidden = true
+  }
+  busy = false
+  e.target.value = ''
+  signature = ''
+  await refreshNow()
+  scrollBottom()
+  syncControls()
+}
+pickMedia.onchange = onPicked
+pickFile.onchange = onPicked
+sendBtn.onclick = sendText
+draft.addEventListener('input', () => { autoGrow(); syncControls() })
+draft.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    sendText()
+  }
+})
+attachBtn.onclick = () => pickMedia.click()
+attachFileBtn.onclick = () => pickFile.click()
+refresh()
+</script>
+</html>

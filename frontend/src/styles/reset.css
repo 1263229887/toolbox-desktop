@@ -1,0 +1,129 @@
+/* 全局重置：所有元素的初始态在这里归零，组件里只写业务样式。 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, 'SF Pro Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tb-ink-1, #172033);
+  background: var(--tb-surface-base, #eef1f6);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  transition: background-color var(--m-standard) var(--m-enter), color var(--m-standard) var(--m-enter);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+/* 桌面应用：除非显式允许，文字默认可选性由 UI 语境决定，这里只把 chrome 元素排除 */
+[data-chrome],
+[data-chrome] * {
+  user-select: none;
+}
+
+[data-selectable] {
+  user-select: text;
+}
+
+/* 聚焦色与强调色同源，避免全局描边和控件光环是两种蓝 */
+:focus-visible {
+  outline: 1px solid var(--tb-accent, #3c5ee8);
+  outline-offset: 2px;
+}
+
+/* 输入类控件的焦点由外层容器（边框变色 + 光环）表达，控件本身不再叠第二圈描边，
+   避免「框里套框」。以字段本身被默认样式包住的场景（如设置页 .field）仍走容器焦点。 */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--tb-line-strong, #aebbd0);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--tb-ink-4, #8b98ac);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

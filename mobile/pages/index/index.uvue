@@ -2,92 +2,125 @@
   <view class="page">
     <!-- 命令输入 -->
     <view class="card">
-      <text class="label">抖音分享口令</text>
-      <view class="input-row">
+      <text class="t-hero">解析抖音内容</text>
+      <text class="intro t-sub">粘贴分享口令,自动取回无水印原图与视频</text>
+      <view class="field-box">
         <input
           v-model="input"
           class="field"
           type="text"
-          placeholder="粘贴整段分享口令或短链接"
-          :placeholder-style="'color:#a6abb8'"
+          placeholder="粘贴口令或 v.douyin.com 短链"
+          :placeholder-style="PH_STYLE"
+          confirm-type="go"
+          @confirm="startParse"
         />
       </view>
-      <text class="hint">按解析自动提取链接,支持直接粘贴带文案的整段内容</text>
-      <view class="action-row">
-        <view
-          class="btn-primary action-btn"
-          :class="stage === 'parsing' ? 'btn-disabled' : ''"
-          @click="startParse"
-        >
-          <text class="btn-primary-text">{{ stage === 'parsing' ? '正在解析' : '开始解析' }}</text>
-        </view>
+      <view
+        class="btn-primary cta"
+        :class="stage === 'parsing' ? 'btn-disabled' : ''"
+        :hover-class="stage === 'parsing' ? '' : 'btn-primary-press'"
+        :hover-start-time="0"
+        :hover-stay-time="80"
+        @click="startParse"
+      >
+        <text class="t-on-accent">{{ stage === 'parsing' ? '正在解析' : '开始解析' }}</text>
       </view>
-      <view v-if="stage === 'error' || error.length > 0" class="error-box">
-        <text class="error-text">{{ error }}</text>
+      <view v-if="error.length > 0" class="note-error">
+        <text class="note-error-text">解析失败:{{ error }}</text>
       </view>
     </view>
 
-    <!-- 解析中 -->
-    <view v-if="stage === 'parsing'" class="card parsing">
-      <text class="parsing-title">正在取回清晰内容…</text>
-      <text class="muted">已等待 {{ seconds }} 秒,直链拿到后立即展示</text>
+    <!-- 解析中:分步文案与桌面端 Index.vue 的 PARSING_STEPS 同一套口径 -->
+    <view v-if="stage === 'parsing'" class="card">
+      <text class="t-title">{{ STEPS[step] }}</text>
+      <view class="steps-row">
+        <view v-for="(s, i) in STEPS" :key="s" :class="stepClass(i)"></view>
+      </view>
+      <text class="t-cap">已等待 {{ seconds }} 秒,直链拿到后立即展示</text>
     </view>
 
     <!-- 解析结果 -->
     <template v-if="result !== null">
       <view class="card">
         <view class="row">
-          <text class="kind-badge">{{ result.kind === 'video' ? '视频' : '图文' }}</text>
-          <text class="muted">{{ result.items.length }} 个媒体</text>
+          <text class="chip">{{ result.kind === 'video' ? '视频' : '图文' }}</text>
+          <text class="count t-cap">{{ result.items.length }} 个媒体</text>
         </view>
-        <text class="title">{{ result.title.length > 0 ? result.title : '解析完成' }}</text>
+        <text class="result-title t-body">{{ result.title.length > 0 ? result.title : '解析完成' }}</text>
       </view>
 
-      <!-- 视频预览 + 保存 -->
+      <!-- 视频 -->
       <view v-if="videoItem !== null" class="card">
         <video
           class="video"
           :src="videoItem.url"
           :poster="result.cover.length > 0 ? result.cover : undefined"
+          :style="'height:' + videoH + 'px'"
           controls
           object-fit="contain"
         />
         <view
-          class="btn-primary save-btn"
+          class="btn-primary cta"
           :class="saving ? 'btn-disabled' : ''"
+          :hover-class="saving ? '' : 'btn-primary-press'"
+          :hover-start-time="0"
+          :hover-stay-time="80"
           @click="saveMedia"
         >
-          <text class="btn-primary-text">{{ saving ? '保存中 ' + savedCount + '/' + saveTotal : '保存视频到相册' }}</text>
+          <text class="t-on-accent">{{ saving ? '保存中 ' + savedCount + '/' + saveTotal : '保存到相册' }}</text>
         </view>
-        <text v-if="saveMsg.length > 0" class="save-msg">{{ saveMsg }}</text>
+        <text v-if="saveMsg.length > 0" :class="saveMsgClass()">{{ saveMsg }}</text>
       </view>
 
-      <!-- 图片网格 + 保存 -->
+      <!-- 图片 -->
       <view v-if="images.length > 0" class="card">
         <view class="grid">
-          <image
+          <view
             v-for="(it, i) in images"
             :key="it.url"
             class="cell"
-            :src="it.url"
-            mode="aspectFill"
+            :style="cellStyle(i)"
+            hover-class="cell-press"
+            :hover-start-time="0"
+            :hover-stay-time="80"
             @click="previewImage(i)"
-          />
+          >
+            <image class="cell-img" :src="it.url" mode="aspectFill" />
+          </view>
         </view>
+        <text class="grid-note t-cap">共 {{ images.length }} 张,点图可放大</text>
         <view
-          class="btn-primary save-btn"
+          class="btn-primary cta"
           :class="saving ? 'btn-disabled' : ''"
+          :hover-class="saving ? '' : 'btn-primary-press'"
+          :hover-start-time="0"
+          :hover-stay-time="80"
           @click="saveMedia"
         >
-          <text class="btn-primary-text">{{ saving ? '保存中 ' + savedCount + '/' + saveTotal : '保存全部图片(' + images.length + '张)' }}</text>
+          <text class="t-on-accent">{{ saving ? '保存中 ' + savedCount + '/' + saveTotal : '保存到相册' }}</text>
         </view>
-        <text v-if="saveMsg.length > 0" class="save-msg">{{ saveMsg }}</text>
+        <text v-if="saveMsg.length > 0" :class="saveMsgClass()">{{ saveMsg }}</text>
       </view>
 
-      <text class="foot-note">无水印直链约 3 小时过期,要保存请趁早;本工具不做任何历史记录。</text>
+      <text class="foot-note t-meta">无水印直链约 3 小时过期,要保存请趁早。本工具不留任何历史记录。</text>
     </template>
 
-    <text v-if="stage === 'idle' && result === null" class="empty-tip">粘贴分享口令,取回无水印内容</text>
+    <!-- 空态:没有结果时给三步说明,而不是留一片灰字 -->
+    <view v-if="stage === 'idle' && result === null" class="card">
+      <text class="t-title">怎么用</text>
+      <view class="how-row">
+        <text class="how-num">1</text>
+        <text class="how-text t-sub">在抖音点分享,复制口令</text>
+      </view>
+      <view class="how-row">
+        <text class="how-num">2</text>
+        <text class="how-text t-sub">粘到上面的输入框,回车或点开始解析</text>
+      </view>
+      <view class="how-row">
+        <text class="how-num">3</text>
+        <text class="how-text t-sub">看图或看视频,一键存进手机相册</text>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -98,6 +131,8 @@
   type MediaItem = {
     kind: string // 'image' | 'video'
     url: string
+    w: number
+    h: number
   }
   type ParseResult = {
     kind: string // 'video' | 'album'
@@ -108,19 +143,64 @@
 
   const DEMO_HOST = 'https://demo.douyin.wtf'
 
+  // App 端 CSS 无 calc(),栅格尺寸只能在 JS 里按窗口宽度算完再喂给 :style
+  const GUTTER = 8
+  const PAGE_PAD = 16
+  const CARD_PAD = 16
+  const STEPS = ['读取作品信息', '定位清晰媒体', '整理下载结果']
+  const PH_STYLE = 'color:#606f87'
+
   const input = ref('')
   const stage = ref('idle') // idle | parsing | done | error
   const error = ref('')
   const seconds = ref(0)
+  const step = ref(0)
   const result = ref<ParseResult | null>(null)
   const saving = ref(false)
   const savedCount = ref(0)
   const saveTotal = ref(0)
+  const saveFailed = ref(0)
   const saveMsg = ref('')
   let clock = 0
+  let pulse = 0
 
   const images = ref<MediaItem[]>([])
   const videoItem = ref<MediaItem | null>(null)
+
+  const innerWidth = ref(329)
+  const cellW = ref(104)
+  const cellH = ref(130)
+  const videoH = ref(210)
+
+  function applyMetrics() {
+    const inner = uni.getWindowInfo().windowWidth - PAGE_PAD * 2 - CARD_PAD * 2
+    if (inner <= 0) return
+    innerWidth.value = inner
+    cellW.value = Math.floor((inner - GUTTER * 2) / 3)
+    cellH.value = Math.round((cellW.value * 4) / 3)
+    layoutVideo()
+  }
+
+  // 视频按真实比例给高度,避免固定 210px 把竖屏视频切成一小条黑边
+  function layoutVideo() {
+    const it = videoItem.value
+    if (it == null || it.w <= 0 || it.h <= 0) return
+    videoH.value = Math.round(Math.max(140, Math.min(420, (innerWidth.value * it.h) / it.w)))
+  }
+
+  function cellStyle(index: number): string {
+    const gap = index % 3 === 2 ? 0 : GUTTER
+    return 'width:' + cellW.value + 'px;height:' + cellH.value + 'px;margin-right:' + gap + 'px'
+  }
+
+  // 带 < / > 的表达式不写进模板:uvue 的模板解析比 Web 严格,关系运算符收到函数里更稳
+  function stepClass(index: number): string {
+    return index <= step.value ? 'step-on' : 'step-off'
+  }
+
+  function saveMsgClass(): string {
+    return saveFailed.value > 0 ? 'note-text note-error-text' : 'note-text note-ok-text'
+  }
 
   // —— HTTP:统一 promise 化,并顺手把 Set-Cookie 拼出来(demo 实例靠会话 cookie) ——
   function http(url: string, method: string, data: string | null, header: Map<string, string>): Promise<any> {
@@ -248,7 +328,7 @@
     for (let i = 0; i < imgs.length; i++) {
       const img = imgs[i]
       const u = typeof img == 'string' ? img : (img?.url ?? '')
-      if (u.length > 0) items.push({ kind: 'image', url: u })
+      if (u.length > 0) items.push({ kind: 'image', url: u, w: img?.width ?? 0, h: img?.height ?? 0 })
     }
     // 多路流里挑无水印、像素最高的一路(与桌面端 douyin.js 同逻辑)
     const candidates: any[] = []
@@ -262,7 +342,7 @@
     pool.sort((a, b) => (b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0))
     const stream = pool.length > 0 ? pool[0] : null
     if (items.length == 0 && stream != null) {
-      items.push({ kind: 'video', url: stream.url })
+      items.push({ kind: 'video', url: stream.url, w: stream.width ?? 0, h: stream.height ?? 0 })
     }
     const cover = media.covers?.[0]?.url ?? media.video?.cover?.url ?? ''
     return {
@@ -271,6 +351,25 @@
       cover: cover,
       items: items,
     }
+  }
+
+  // 计时与分步推进:@keyframes 要 HBuilderX 5.31 才有,所以进度用 JS 切类,不用动画
+  function startMotion() {
+    seconds.value = 0
+    step.value = 0
+    clearInterval(clock)
+    clearInterval(pulse)
+    clock = setInterval(() => {
+      seconds.value++
+    }, 1000)
+    pulse = setInterval(() => {
+      step.value = Math.min(step.value + 1, STEPS.length - 1)
+    }, 1500)
+  }
+
+  function stopMotion() {
+    clearInterval(clock)
+    clearInterval(pulse)
   }
 
   async function startParse() {
@@ -288,11 +387,7 @@
     error.value = ''
     result.value = null
     saveMsg.value = ''
-    seconds.value = 0
-    clearInterval(clock)
-    clock = setInterval(() => {
-      seconds.value++
-    }, 1000)
+    startMotion()
     try {
       const d = await fetchTask(link)
       const r = mapResult(d)
@@ -300,13 +395,14 @@
       images.value = r.items.filter((it) => it.kind == 'image')
       videoItem.value = r.items.find((it) => it.kind == 'video') ?? null
       result.value = r
+      layoutVideo()
       stage.value = 'done'
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       error.value = msg
       stage.value = 'error'
     } finally {
-      clearInterval(clock)
+      stopMotion()
     }
   }
 
@@ -337,8 +433,8 @@
     saving.value = true
     saveTotal.value = list.length
     savedCount.value = 0
+    saveFailed.value = 0
     saveMsg.value = ''
-    let failed = 0
     let lastErr = ''
     for (let i = 0; i < list.length; i++) {
       try {
@@ -350,18 +446,19 @@
         }
         savedCount.value++
       } catch (e) {
-        failed++
+        saveFailed.value++
         lastErr = e instanceof Error ? e.message : String(e)
       }
     }
     saving.value = false
     saveMsg.value =
-      failed == 0
+      saveFailed.value == 0
         ? `已全部保存到相册(${savedCount.value} 个)`
-        : `保存了 ${savedCount.value} 个,${failed} 个失败:${lastErr}`
+        : `存了 ${savedCount.value} 个,${saveFailed.value} 个失败:${lastErr}`
   }
 
   onLoad(() => {
+    applyMetrics()
     uni.getClipboardData({
       success: (res) => {
         if (input.value.length == 0 && res.data.indexOf('douyin.com') >= 0) {
@@ -373,135 +470,106 @@
 </script>
 
 <style>
-  .label {
-    color: #3a4152;
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 8px;
+  /* 页面级只留「布局」,颜色与字号一律用 App.uvue 里的令牌类 */
+  .intro {
+    margin-top: 4px;
+    margin-bottom: 16px;
   }
 
-  .input-row {
+  .cta {
+    margin-top: 16px;
+  }
+
+  .count {
+    margin-left: 8px;
+  }
+
+  .result-title {
+    margin-top: 8px;
+  }
+
+  .steps-row {
     flex-direction: row;
-    align-items: center;
-    border-width: 1px;
-    border-color: #d9dce6;
-    border-radius: 9px;
-    background-color: #fafbfd;
-    padding: 10px 12px;
+    margin-top: 12px;
   }
 
-  .field {
-    flex: 1;
-    font-size: 14px;
-    color: #1c2333;
-  }
-
-  .hint {
-    color: #a6abb8;
-    font-size: 11px;
-    margin-top: 6px;
-  }
-
-  .action-row {
-    flex-direction: row;
-    justify-content: flex-end;
-    margin-top: 10px;
-  }
-
-  .action-btn {
-    padding: 10px 22px;
-  }
-
-  .error-box {
-    background-color: #fdf1f0;
-    border-radius: 7px;
-    padding: 8px 10px;
-    margin-top: 10px;
-  }
-
-  .error-text {
-    color: #8c2c25;
-    font-size: 12px;
-  }
-
-  .parsing {
-    align-items: center;
-    padding: 22px 14px;
-  }
-
-  .parsing-title {
-    color: #1c2333;
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 5px;
-  }
-
-  .row {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 6px;
-  }
-
-  .kind-badge {
-    color: #3c5ee8;
-    background-color: #e5eaff;
-    border-radius: 5px;
-    padding: 2px 6px;
-    font-size: 11px;
-    font-weight: 700;
+  .step-on {
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: #3c5ee8;
     margin-right: 8px;
   }
 
-  .title {
-    color: #1c2333;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 20px;
+  .step-off {
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: #b8c3d3;
+    margin-right: 8px;
   }
 
   .video {
     width: 100%;
-    height: 210px;
     background-color: #111827;
-    border-radius: 8px;
+    border-radius: 12px;
   }
 
   .grid {
     flex-direction: row;
     flex-wrap: wrap;
-    justify-content: space-between;
   }
 
   .cell {
-    width: 220rpx;
-    height: 290rpx;
-    border-radius: 6px;
-    background-color: #eef0f5;
+    border-radius: 12px;
+    background-color: #f2f2f7;
     margin-bottom: 8px;
+    overflow: hidden;
   }
 
-  .save-btn {
+  .cell-img {
+    width: 100%;
+    height: 100%;
+  }
+
+  .cell-press {
+    opacity: 0.7;
+  }
+
+  .grid-note {
+    margin-top: 4px;
+  }
+
+  .note-text {
     margin-top: 12px;
-    padding: 11px 0;
-  }
-
-  .save-msg {
-    color: #1c6b40;
-    font-size: 12px;
-    margin-top: 8px;
   }
 
   .foot-note {
-    color: #a6abb8;
-    font-size: 11px;
-    line-height: 16px;
-    padding: 0 4px;
+    margin-top: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
 
-  .empty-tip {
-    color: #a6abb8;
-    font-size: 13px;
+  .how-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 12px;
+  }
+
+  .how-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background-color: #e5eaff;
+    color: #304dca;
+    font-size: 12px;
+    font-weight: 700;
     text-align: center;
-    margin-top: 80px;
+    line-height: 24px;
+    margin-right: 12px;
+  }
+
+  .how-text {
+    flex: 1;
   }
 </style>

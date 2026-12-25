@@ -10,7 +10,9 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "工具箱",
-    "navigationBarBackgroundColor": "#f7f8fa",
-    "backgroundColor": "#f7f8fa"
+    "navigationBarBackgroundColor": "#f2f2f7",
+    "backgroundColor": "#f2f2f7",
+    "backgroundColorTop": "#f2f2f7",
+    "backgroundColorBottom": "#f2f2f7"
   }
 }

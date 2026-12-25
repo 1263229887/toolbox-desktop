@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=工具箱
+Comment=抖音在线解析 + 项目打包发布
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/toolbox %u
+Terminal=false
+Type=Application
+Icon=toolbox
+Categories=Utility;
+StartupWMClass=toolbox
+
+ 

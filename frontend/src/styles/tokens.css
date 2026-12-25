@@ -1,0 +1,130 @@
+/*
+ * 宿主设计令牌。桌面工具型界面：4px 基准、控件三档高度、层级靠边框不靠阴影。
+ *
+ * 为什么用 CSS 变量而不是只写在 uno.config.js 里：
+ * 把令牌挂到 :root，任何引用 var(--tb-*) 的样式都能继承主题（每个引用都带 fallback）。
+ *
+ * 主题：[data-theme="dark"] 整套替换语义色，终端与休息屏自带暗色、不引用外壳语义色，
+ * 所以切换外壳主题不影响它们。新增颜色一律先进令牌，不要在组件里写十六进制。
+ *
+ * 反模式（刻意不做）：
+ *  - 不用阴影表达层级：密集界面里多层阴影会糊成一片，边框 + 底色台阶更清楚；
+ *  - 外壳不做 hover 位移/放大：工具箱一天点开上百次，位移动效只让人觉得慢；
+ *    表现力只留给终端、解析动画与休息屏（语境明确、频次低）；
+ *  - 不混用 5/7/9px 这类凑出来的间距：只允许 --tb-space-* 的台阶；
+ *  - 状态色不只给图标：图标跟语义色，底色只在必须强调时用。
+ */
+:root {
+  /* 间距：4 的倍数，命名按用途而非数值 */
+  --tb-space-1: 4px;
+  --tb-space-2: 8px;
+  --tb-space-3: 12px;
+  --tb-space-4: 16px;
+  --tb-space-5: 20px;
+  --tb-space-6: 24px;
+  --tb-space-8: 32px;
+
+  /* 控件高度三档：紧凑行内 / 常规 / 主操作 */
+  --tb-h-sm: 24px;
+  --tb-h-md: 28px;
+  --tb-h-lg: 34px;
+  --tb-row: 28px;
+
+  /* 字号三档纪律（gemini-frontend-design）：正文只用 11/12/13，层级靠字重与颜色拉开，不再发明中间档。
+     13 正文 / 12 次要 / 11 仅角注；标题用 13 加粗、页面名靠字重，不单开 14/15/17px。
+     首屏大标题（首页 h1、休息屏倒计时）是展示字号，不计入正文三档。 */
+  --tb-fs-caption: 11px;
+  --tb-fs-secondary: 12px;
+  --tb-fs-body: 13px;
+  --tb-fs-title: 13px;
+  --tb-fs-page: 13px;
+
+  /* 圆角四档封顶：控件 6 / 卡片 10 / 弹层 12 / 胶囊 full */
+  --tb-radius-sm: 6px;
+  --tb-radius-md: 10px;
+  --tb-radius-lg: 12px;
+
+  --tb-surface-base: #eef1f6;
+  --tb-surface-raised: #ffffff;
+  --tb-surface-sunken: #e5eaf2;
+  --tb-surface-hover: #e1e7f0;
+  --tb-line: #d7dee9;
+  --tb-line-strong: #aebbd0;
+
+  --tb-ink-1: #172033;
+  --tb-ink-2: #43536e;
+  --tb-ink-3: #66768d;
+  --tb-ink-4: #8b98ac;
+
+  --tb-accent: #3c5ee8;
+  --tb-accent-hover: #304dca;
+  --tb-accent-soft: #e5eaff;
+  --tb-nav: #f8faff;
+  --tb-nav-ink: #172033;
+  --tb-nav-muted: #66768d;
+  --tb-ok: #178a5c;
+  --tb-ok-soft: #e9f6f0;
+  --tb-ok-line: #b7e3cc;
+  --tb-warn: #b26a17;
+  --tb-warn-soft: #fdf3e3;
+  --tb-warn-line: #ecd3a8;
+  --tb-danger: #c53830;
+  --tb-danger-soft: #fdf0ef;
+  --tb-danger-line: #f0c4bf;
+  /* 灯箱与视频舞台的固定暗面：两种主题共用，不进主题切换 */
+  --tb-scrim: rgba(8, 10, 14, 0.85);
+  --tb-scrim-raised: rgba(255, 255, 255, 0.09);
+  --tb-scrim-raised-hover: rgba(255, 255, 255, 0.16);
+
+  --tb-focus: 0 0 0 2px var(--tb-accent-soft);
+  --tb-shadow-overlay: 0 18px 48px rgba(16, 22, 30, 0.2);
+  --tb-shadow-toast: 0 10px 30px rgba(16, 22, 30, 0.18);
+
+  /* 动效：产品型界面一律短，位移小 */
+  --m-enter: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --m-move: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --m-standard: 180ms;
+  --m-micro: 120ms;
+  --m-shift: 6px;
+}
+
+/* 深色外壳：只换语义色，终端（--term-* 自成体系）与休息屏不受影响 */
+:root[data-theme='dark'] {
+  --tb-surface-base: #141a24;
+  --tb-surface-raised: #1c2431;
+  --tb-surface-sunken: #232e40;
+  --tb-surface-hover: #2a3648;
+  --tb-line: #313d50;
+  --tb-line-strong: #45546b;
+
+  --tb-ink-1: #e8edf5;
+  --tb-ink-2: #b6c0d1;
+  --tb-ink-3: #8b98ac;
+  --tb-ink-4: #6b788d;
+
+  --tb-accent: #7d97ff;
+  --tb-accent-hover: #97adff;
+  --tb-accent-soft: #26335c;
+  --tb-nav: #171e2a;
+  --tb-nav-ink: #e8edf5;
+  --tb-nav-muted: #8b98ac;
+  --tb-ok: #3ecf97;
+  --tb-ok-soft: #16382a;
+  --tb-ok-line: #245c45;
+  --tb-warn: #f0ad4e;
+  --tb-warn-soft: #3d2c12;
+  --tb-warn-line: #6b4d1f;
+  --tb-danger: #ff8a80;
+  --tb-danger-soft: #3d1f1d;
+  --tb-danger-line: #6e3733;
+
+  --tb-shadow-overlay: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --tb-shadow-toast: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* 减弱动态效果：只去位移，保留淡入与颜色变化 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --m-shift: 0px;
+  }
+}

@@ -1,0 +1,14 @@
+# Gradle / Android 构建产物与本地配置，不进版本库
+.gradle/
+.kotlin/
+local.properties
+app/build/
+build/
+*.iml
+.idea/
+captures/
+
+# 签名密钥与配置（不进版本库）
+keystore/
+keystore.properties
+dist/

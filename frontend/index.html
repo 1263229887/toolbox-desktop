@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/src/assets/toolbox.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      解析出来的图片/视频经应用内 /proxy 代理取回（Go 侧补抖音 CDN 认的 Referer），
+      所以 img/media 只需同源；这里不再放行任意 https:。connect-src 放开本地 vite dev server。
+      脚本仍然只允许自身，外链一律不给执行机会。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https://video.twimg.com; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <title>工具箱</title>
+    <!-- 首帧前先定主题，避免浅色外壳闪一段深色（或反过来）。只读 localStorage，不发请求。 -->
+    <script>
+      try {
+        var t = localStorage.getItem('toolbox-theme')
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

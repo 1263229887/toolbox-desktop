@@ -1,11 +1,30 @@
-node_modules
-out
-dist
-dist-plugins
-dist-models
-release
+# Go / Wails 构建产物
+bin/
+.task/
+.wails/
+frontend/dist/
+frontend/node_modules/
+frontend/bindings/
+
+# 各类缓存与临时文件
+node_modules/
+dist/
+coverage/
+.tmp/
+.vite/
 *.log
 .DS_Store
-.vite
-coverage
-.tmp
+
+# 本地构建产物（根目录 ./toolbox 二进制等）
+/toolbox
+
+# 本机构密文件（不进仓库）
+.deploy-secrets
+secrets.json
+
+# 模型包与历史安装包（体积大，单独分发）
+dist-models/
+release/
+
+# 本地工作会话记忆（不随仓库发布）
+.workbuddy/

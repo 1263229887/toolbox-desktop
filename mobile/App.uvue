@@ -5,17 +5,42 @@
 </script>
 
 <style>
-  /* 全局样式。App 端 CSS 是 flex 布局、无继承;通用类放这里,页面内样式写在各自 <style> 里 */
+  /*
+   * 全局样式 + 移动端设计令牌。
+   *
+   * 数值口径:对照苹果 HIG(2026-09-27 版)的 iOS 触摸档,不是桌面那一套。
+   * 桌面 tokens.css 是「指针型密集界面」:正文 13px、控件 24~34px、圆角 4~8、层级靠边框。
+   * 手机是指尖界面,两条硬指标必须换档:
+   *   - HIG Typography:iOS 默认正文 17pt,下限 11pt;
+   *   - HIG Buttons/Accessibility:可点区域最小 44x44pt;17pt 及以下文字对比度必须 ≥4.5:1。
+   * 所以这里的字号台阶取 12/13/15/17/20(全部 ≥AA),控件高度取 44/48/50。
+   *
+   * 颜色两端共用桌面 tokens.css 同一套色值(只换角色不换色号),理由是 HIG 要求
+   * 「同一颜色不得表示不同含义」——两端各用一个蓝会把同一个产品切成两张脸。
+   * 但桌面 ink-3 #7c899d 对白底只有 3.55:1,在桌面 12px 次要文字可以靠"大字号加粗"过关,
+   * 手机上 13px 正文不过关,所以移动端第三级文字改用 #606f87
+   * ——白底 5.10:1、卡片外的分组底色 #f2f2f7 上 4.57:1,两种底都不低于 AA(取 #64748b 会在分组底色上掉到 4.26)。
+   * 注:Apple 并不公布间距台阶与圆角数值(HIG 只有 layout 原则),
+   * 下面的 8 的倍数台阶 + 16/12/6 圆角是社区通行做法,不是 Apple 规范原文。
+   *
+   * 写法约束(App 端 CSS,均已核官方文档):无继承、蒸汽模式不支持后代/子选择器、不支持伪类,
+   * 所以令牌以「带语义的字面量类」下发,页面靠同名类消费,文字一律套 <text>。
+   * 按下态用 <view> 的 hover-class(App 端唯一官方写法),不用 :active。
+   * CSS 变量从 4.71 起其实可用,但变量靠继承取值、App 端又没有继承,加上 page 选择器只在蒸汽模式可用,
+   * 所以这里一律写字面量,保证 VDOM 模式与蒸汽模式下表现一致。
+   */
+
+  /* —— 画布与卡片:HIG layout margin 16pt;卡片 16 内边距、16 圆角 —— */
   .page {
     flex: 1;
-    background-color: #f7f8fa;
-    padding: 16px 14px 40px 14px;
+    background-color: #f2f2f7;
+    padding: 16px 16px 48px 16px;
   }
 
   .card {
     background-color: #ffffff;
-    border-radius: 12px;
-    padding: 14px;
+    border-radius: 16px;
+    padding: 16px;
     margin-bottom: 12px;
   }
 
@@ -24,39 +49,112 @@
     align-items: center;
   }
 
-  .muted {
-    color: #8a90a0;
-    font-size: 12px;
+  /* —— 文字台阶:每档都自带颜色,避免依赖继承 —— */
+  .t-hero {
+    color: #172033;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 26px;
   }
 
+  .t-title {
+    color: #172033;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .t-body {
+    color: #172033;
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .t-sub {
+    color: #526078;
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .t-meta {
+    color: #606f87;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .t-cap {
+    color: #606f87;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .t-on-accent {
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+
+  /* —— 控件:44pt 是 HIG 触控下限,主操作按 HIG「优先整宽按钮」拉满 —— */
   .btn-primary {
+    height: 50px;
     background-color: #3c5ee8;
-    border-radius: 9px;
+    border-radius: 12px;
     justify-content: center;
     align-items: center;
   }
 
-  .btn-primary-text {
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 600;
+  /* HIG 要求自定义按钮必须有按下态;App 端无伪类,官方写法是 <view hover-class="..."> */
+  .btn-primary-press {
+    background-color: #304dca;
   }
 
   .btn-disabled {
-    opacity: 0.45;
+    opacity: 0.5;
   }
 
-  .btn-plain {
-    border-width: 1px;
-    border-color: #d9dce6;
-    border-radius: 9px;
-    background-color: #ffffff;
-    justify-content: center;
+  /* —— 输入框:凹底代替描边,与白卡形成 iOS grouped form 的前后景关系 —— */
+  .field-box {
+    height: 48px;
+    background-color: #f2f2f7;
+    border-radius: 12px;
+    padding: 0 16px;
     align-items: center;
   }
 
-  .btn-plain-text {
-    color: #3a4152;
-    font-size: 14px;
+  .field {
+    flex: 1;
+    font-size: 17px;
+    color: #172033;
+  }
+
+  /* —— 状态标记与行内提示:一句话提示条,只给 error 展开成块 —— */
+  .chip {
+    color: #304dca;
+    background-color: #e5eaff;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+  }
+
+  .note-error {
+    background-color: #fdf1f0;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+
+  .note-error-text {
+    color: #b3271f;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .note-ok-text {
+    color: #17805a;
+    font-size: 13px;
+    line-height: 18px;
   }
 </style>
